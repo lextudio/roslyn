@@ -26,9 +26,13 @@
     <ProjectReference Include="..\..\..\Features\ExternalAccess\AspNetCore\Microsoft.CodeAnalysis.ExternalAccess.AspNetCore.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Microsoft.VisualStudio.Telemetry" />
-    <PackageReference Include="Microsoft.VisualStudio.RpcContracts" />
-    <PackageReference Include="Microsoft.VisualStudio.Debugger.Contracts" />
+    <PackageReference Include="Microsoft.VisualStudio.Telemetry" Condition="'$(OpenDevelopLanguageServerBuild)' != 'true'" />
+    <PackageReference Include="Microsoft.VisualStudio.RpcContracts" Condition="'$(OpenDevelopLanguageServerBuild)' != 'true'" />
+    <PackageReference Include="Microsoft.VisualStudio.Debugger.Contracts" Condition="'$(OpenDevelopLanguageServerBuild)' != 'true'" />
+    <!-- OpenDevelop language-server build: source-owned open-source replacements (see docs/contributing/opendevelop-language-server-distribution.md). -->
+    <ProjectReference Include="..\..\..\LanguageServer\Microsoft.VisualStudio.Telemetry\Microsoft.VisualStudio.Telemetry.csproj" Condition="'$(OpenDevelopLanguageServerBuild)' == 'true'" />
+    <ProjectReference Include="..\..\..\LanguageServer\Microsoft.VisualStudio.RemoteControl\Microsoft.VisualStudio.RemoteControl.csproj" Condition="'$(OpenDevelopLanguageServerBuild)' == 'true'" />
+    <ProjectReference Include="..\..\..\LanguageServer\Microsoft.VisualStudio.Debugger.Contracts\Microsoft.VisualStudio.Debugger.Contracts.csproj" Condition="'$(OpenDevelopLanguageServerBuild)' == 'true'" />
   </ItemGroup>
   <ItemGroup>
     <PublicAPI Include="PublicAPI.Shipped.txt" />

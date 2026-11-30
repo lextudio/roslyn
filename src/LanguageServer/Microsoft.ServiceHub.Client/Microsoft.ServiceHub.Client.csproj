@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net10.0</TargetFrameworks>
+    <AssemblyName>Microsoft.ServiceHub.Client</AssemblyName>
+    <RootNamespace>Microsoft.ServiceHub.Client</RootNamespace>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <IsShippingAssembly>false</IsShippingAssembly>
+    <IsShippingPackage>false</IsShippingPackage>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.ServiceHub.Framework" />
+  </ItemGroup>
+</Project>

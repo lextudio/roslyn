@@ -63,7 +63,8 @@
       <Private>true</Private>
     </ProjectReference>
     <PackageReference Include="Nerdbank.Streams" />
-    <PackageReference Include="Microsoft.VisualStudio.RpcContracts" />
+    <PackageReference Include="Microsoft.VisualStudio.RpcContracts" Condition="'$(OpenDevelopLanguageServerBuild)' != 'true'" />
+    <ProjectReference Include="..\..\..\..\..\LanguageServer\Microsoft.VisualStudio.Telemetry\Microsoft.VisualStudio.Telemetry.csproj" Condition="'$(OpenDevelopLanguageServerBuild)' == 'true'" />
   </ItemGroup>
 
   <ItemGroup>

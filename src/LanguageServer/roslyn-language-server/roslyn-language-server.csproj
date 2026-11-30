@@ -19,6 +19,9 @@
     <IsPackable>true</IsPackable>
     <PackAsTool>true</PackAsTool>
     <PackageId>roslyn-language-server</PackageId>
+    <!-- OpenDevelop publishes one RID-specific package per version so GitHub Packages can
+         retain the native payload closure without a mutable multi-RID package. -->
+    <PackageId Condition="'$(OpenDevelopPackageId)' != ''">$(OpenDevelopPackageId)</PackageId>
     <ToolCommandName>roslyn-language-server</ToolCommandName>
     <PackageReadmeFile>README.md</PackageReadmeFile>
   </PropertyGroup>

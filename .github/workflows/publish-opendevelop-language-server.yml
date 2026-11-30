@@ -1,0 +1,94 @@
+name: Publish OpenDevelop language server
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Immutable package version based on the pinned upstream build.
+        required: true
+        type: string
+      rid:
+        description: Runtime identifier to publish.
+        required: true
+        type: choice
+        options:
+          - win-x64
+          - win-arm64
+          - linux-x64
+          - linux-arm64
+          - linux-musl-x64
+          - linux-musl-arm64
+          - osx-x64
+          - osx-arm64
+      publish:
+        description: Publish only after the audit succeeds.
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      RID: ${{ inputs.rid }}
+      PACKAGE_VERSION: ${{ inputs.version }}
+      PACKAGE_ID: LeXtudio.Roslyn.LanguageServer
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v5
+        with:
+          global-json-file: global.json
+
+      - name: Restore language server
+        run: |
+          # The tool project has no ProjectReference: its Publish target publishes Microsoft.CodeAnalysis.LanguageServer
+          # through an MSBuild task, so restoring the tool alone does not restore the server or its dependencies.
+          dotnet restore src/LanguageServer/Microsoft.CodeAnalysis.LanguageServer/Microsoft.CodeAnalysis.LanguageServer.csproj --runtime $RID -p:CentralPackageTransitivePinningEnabled=false -p:OpenDevelopLanguageServerBuild=true
+          dotnet restore src/LanguageServer/roslyn-language-server/roslyn-language-server.csproj --runtime $RID -p:CentralPackageTransitivePinningEnabled=false -p:OpenDevelopLanguageServerBuild=true
+
+      - name: Pack RID payload
+        run: >-
+          dotnet pack src/LanguageServer/roslyn-language-server/roslyn-language-server.csproj
+          --configuration Release
+          --runtime $RID
+          --no-restore
+          -p:CentralPackageTransitivePinningEnabled=false -p:OpenDevelopLanguageServerBuild=true
+          -p:OpenDevelopPackageId=$PACKAGE_ID
+          -p:PackageVersion=$PACKAGE_VERSION
+          -p:PackageOutputPath=$GITHUB_WORKSPACE/artifacts/opendevelop-packages
+
+      - name: Check package identity
+        shell: pwsh
+        run: |
+          # The .NET tool packer appends the RID to PackageId when packing with --runtime, so every RID is its own
+          # NuGet package. Fail unless the output is exactly that one package: a different id, a missing RID, or a
+          # second .nupkg would let one RID's payload shadow another's (--skip-duplicate hides such a clash).
+          $expected = "$env:PACKAGE_ID.$env:RID.$env:PACKAGE_VERSION.nupkg"
+          $actual = @(Get-ChildItem artifacts/opendevelop-packages -Filter *.nupkg | ForEach-Object Name)
+          if ($actual.Count -ne 1 -or $actual[0] -ne $expected) {
+              throw "Expected exactly one package named $expected, found: $($actual -join ', ')"
+          }
+
+      - name: Audit package closure
+        shell: pwsh
+        run: >-
+          ./eng/VerifyOpenDevelopLanguageServerPackage.ps1
+          -Package "artifacts/opendevelop-packages/$env:PACKAGE_ID.$env:RID.$env:PACKAGE_VERSION.nupkg"
+          -TelemetryAssembly artifacts/LanguageServer/Release/net10.0/$env:RID/Microsoft.VisualStudio.Telemetry.dll
+          -RemoteControlAssembly artifacts/LanguageServer/Release/net10.0/$env:RID/Microsoft.VisualStudio.RemoteControl.dll
+          -ServiceHubClientAssembly artifacts/LanguageServer/Release/net10.0/$env:RID/Microsoft.ServiceHub.Client.dll
+          -DebuggerContractsAssembly artifacts/LanguageServer/Release/net10.0/$env:RID/Microsoft.VisualStudio.Debugger.Contracts.dll
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.PACKAGE_ID }}.${{ env.RID }}-${{ env.PACKAGE_VERSION }}
+          path: artifacts/opendevelop-packages/*.nupkg
+
+      - name: Publish to GitHub Packages
+        if: inputs.publish
+        run: dotnet nuget push artifacts/opendevelop-packages/*.nupkg --source https://nuget.pkg.github.com/lextudio/index.json --api-key ${{ secrets.GITHUB_TOKEN }} --skip-duplicate
