@@ -1,6 +1,11 @@
 name: Publish OpenDevelop language server
 
 on:
+  # Dry run only: a push to this branch that touches this workflow packs and audits the five shipped RIDs and never
+  # publishes (inputs.publish is empty for a push). Publishing is always a manual dispatch.
+  push:
+    branches: [codex/oss-language-server]
+    paths: [.github/workflows/publish-opendevelop-language-server.yml]
   workflow_dispatch:
     inputs:
       version:
@@ -33,9 +38,13 @@ permissions:
 jobs:
   package:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid: ${{ fromJSON(github.event_name == 'workflow_dispatch' && format('["{0}"]', inputs.rid) || '["win-x64","win-arm64","osx-arm64","linux-x64","linux-arm64"]') }}
     env:
-      RID: ${{ inputs.rid }}
-      PACKAGE_VERSION: ${{ inputs.version }}
+      RID: ${{ matrix.rid }}
+      PACKAGE_VERSION: ${{ inputs.version || '5.13.0-opendevelop.dryrun' }}
       PACKAGE_ID: LeXtudio.Roslyn.LanguageServer
     steps:
       - uses: actions/checkout@v5
