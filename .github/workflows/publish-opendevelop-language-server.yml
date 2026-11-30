@@ -1,11 +1,14 @@
 name: Publish OpenDevelop language server
 
 on:
-  # Dry run only: a push to this branch that touches this workflow packs and audits the five shipped RIDs and never
+  # Dry run only: a push to this branch that touches this workflow, the audit script or src/LanguageServer packs and audits the five shipped RIDs and never
   # publishes (inputs.publish is empty for a push). Publishing is always a manual dispatch.
   push:
     branches: [codex/oss-language-server]
-    paths: [.github/workflows/publish-opendevelop-language-server.yml]
+    paths:
+      - .github/workflows/publish-opendevelop-language-server.yml
+      - eng/VerifyOpenDevelopLanguageServerPackage.ps1
+      - src/LanguageServer/**
   workflow_dispatch:
     inputs:
       version:
