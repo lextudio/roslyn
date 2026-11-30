@@ -57,8 +57,10 @@ jobs:
         run: |
           # The tool project has no ProjectReference: its Publish target publishes Microsoft.CodeAnalysis.LanguageServer
           # through an MSBuild task, so restoring the tool alone does not restore the server or its dependencies.
-          dotnet restore src/LanguageServer/Microsoft.CodeAnalysis.LanguageServer/Microsoft.CodeAnalysis.LanguageServer.csproj --runtime $RID -p:CentralPackageTransitivePinningEnabled=false -p:OpenDevelopLanguageServerBuild=true
-          dotnet restore src/LanguageServer/roslyn-language-server/roslyn-language-server.csproj --runtime $RID -p:CentralPackageTransitivePinningEnabled=false -p:OpenDevelopLanguageServerBuild=true
+          # Configuration=Release matters at restore time too: it turns on PublishReadyToRun (LanguageServerPublish.props),
+          # whose runtime and crossgen packs are only restored then; the pack below runs --no-restore (NETSDK1094 otherwise).
+          dotnet restore src/LanguageServer/Microsoft.CodeAnalysis.LanguageServer/Microsoft.CodeAnalysis.LanguageServer.csproj --runtime $RID -p:Configuration=Release -p:CentralPackageTransitivePinningEnabled=false -p:OpenDevelopLanguageServerBuild=true
+          dotnet restore src/LanguageServer/roslyn-language-server/roslyn-language-server.csproj --runtime $RID -p:Configuration=Release -p:CentralPackageTransitivePinningEnabled=false -p:OpenDevelopLanguageServerBuild=true
 
       - name: Pack RID payload
         run: >-
