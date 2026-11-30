@@ -309,8 +309,10 @@ public class TelemetryMetricEvent
         Instrument = instrument;
     }
 
-    public TelemetryEvent TelemetryEvent { get; }
-    public IInstrument Instrument { get; }
+    // Not part of the public surface: the real type does not expose them, and Razor's TelemetryInstrumentEvent declares its own
+    // public Event and Instrument, which a public member here would hide (CS0108, an error in CI).
+    internal TelemetryEvent TelemetryEvent { get; }
+    internal IInstrument Instrument { get; }
 }
 
 public sealed class TelemetryCounterEvent<T> : TelemetryMetricEvent
